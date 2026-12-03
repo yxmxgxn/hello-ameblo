@@ -195,7 +195,7 @@ async function handleSearch(url, env) {
   };
   const act = url.searchParams.get("act") === "1";
   const asc = url.searchParams.get("order") === "old";
-  // 続きの位置。語ありは記事ID、語なしは「公開日時~記事ID」
+  // 続きの位置。語ありは記事ID(1人・1ブログを選んでいるときは「公開日時~記事ID」)、語なしは「公開日時~記事ID」
   const cursorRaw = url.searchParams.get("cursor") || "";
   const cursor = parseInt(cursorRaw, 10);
   const [cPub, cId] = cursorRaw.includes("~") ? [cursorRaw.slice(0, cursorRaw.lastIndexOf("~")), parseInt(cursorRaw.slice(cursorRaw.lastIndexOf("~") + 1), 10)] : ["", NaN];
@@ -231,18 +231,34 @@ async function handleSearch(url, env) {
     if (needMeta) where.push("mm.active = 1");
   };
   let sql;
+  let exact = false;   // 公開日時の順に読んでいる(語ありでも並べ替えが要らない)
 
   if (built && (ms.length || blog)) {
-    // メンバーかブログを指定しているとき: その人(ブログ)の記事を記事ID順に読み、ヒットした記事IDの集合に
+    // メンバーかブログを指定しているとき: その人(ブログ)の記事を(1人・1ブログなら公開日時順、そうでなければ記事ID順に)読み、ヒットした記事IDの集合に
     // 入っているかだけを見る。下の「ヒットを外側に回す」形だと、よく出る語であまり書いていない人を選んだとき、
     // ほかの人の記事を延々と確かめることになる(1回15万行・最悪2秒読んでいた。2026-10-21)
     narrow();
     where.push("e.entry_id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH ?)");
     binds.push(built.match);
     period(where, binds);
-    if (Number.isFinite(cursor)) { where.push(`e.entry_id ${asc ? ">" : "<"} ?`); binds.push(cursor); }
-    sql = `SELECT ${cols} FROM entries e ${joins} ` +
-      `WHERE ${where.join(" AND ")} ORDER BY e.entry_id ${asc ? "ASC" : "DESC"} LIMIT ?`;
+    // 1人(または1つのブログ)だけなら、公開日時の索引((member_no, published) か (blog, published))で
+    // そのまま公開日時の順に読める。読む量は記事ID順と同じで、並びが正確になる(予約投稿でもずれない)。
+    // 統計情報(ANALYZE)があると、ヒットを先に全部引いてから並べ替える計画に変わることがあるので、索引は固定する
+    if (ms.length === 1 || (!ms.length && blog)) {
+      exact = true;
+      const dir = asc ? "ASC" : "DESC";
+      if (cPub && Number.isFinite(cId)) {
+        const op = asc ? ">" : "<";
+        where.push(`(e.published ${op} ? OR (e.published = ? AND e.entry_id ${op} ?))`);
+        binds.push(cPub, cPub, cId);
+      }
+      sql = `SELECT ${cols} FROM entries e INDEXED BY ${ms.length === 1 ? "entries_member_pub" : "entries_blog_pub"} ${joins} ` +
+        `WHERE ${where.join(" AND ")} ORDER BY e.published ${dir}, e.entry_id ${dir} LIMIT ?`;
+    } else {
+      if (Number.isFinite(cursor)) { where.push(`e.entry_id ${asc ? ">" : "<"} ?`); binds.push(cursor); }
+      sql = `SELECT ${cols} FROM entries e ${joins} ` +
+        `WHERE ${where.join(" AND ")} ORDER BY e.entry_id ${asc ? "ASC" : "DESC"} LIMIT ?`;
+    }
   } else if (built) {
     // entry_fts を外側に回し、rowid(=記事ID)順にLIMITで打ち切らせる。ヒット数が多い語でも全件は読まない
     where.push("entry_fts MATCH ?");
@@ -320,7 +336,7 @@ async function handleSearch(url, env) {
     return json({ error: "query", message: String(e && e.message || e), results: [], next: null }, 500);
   }
 
-  return respondPage(results, built, asc);
+  return respondPage(results, exact ? null : built, asc);
 }
 
 // 結果の行から、画面に返す JSON を作る(語あり・語なし・複数人の混ぜ合わせで共通)。results は PAGE+1 件まで
