@@ -31,7 +31,7 @@
 
 const MAX_Q = 100;          // クエリ長の上限
 const MAX_TERMS = 5;        // 空白区切りの語数上限
-const PAGE = 100;           // 1回に返す件数
+const PAGE = 30;            // 1回に返す件数
 const CTX = 40;             // スニペットの前後文字数
 const MAX_SNIPPETS = 2;     // 1記事あたりのスニペット数
 const INGEST_MAX = 50;      // 1リクエストで取り込む記事数の上限
@@ -330,7 +330,7 @@ function respondPage(results, built, asc) {
   // 続きの位置は並べ替える前に決める(語ありは記事ID順に読んでいるので、その最後の記事ID)
   const last = page[page.length - 1];
   const next = !more ? null : built ? String(last.entry_id) : `${last.published}~${last.entry_id}`;
-  // 語ありは記事ID順に100件読んで、その中を公開日時で並べ替える(全ヒットを公開日時で並べると重すぎるため)
+  // 語ありは記事ID順に PAGE 件読んで、その中を公開日時で並べ替える(全ヒットを公開日時で並べると重すぎるため)
   if (built) {
     const k = (r) => `${r.published || ""}~${String(r.entry_id).padStart(20, "0")}`;
     page.sort((a, b) => (asc ? 1 : -1) * (k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0));
