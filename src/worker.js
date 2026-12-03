@@ -1215,6 +1215,10 @@ async function dailyReport(env) {
   ]);
   const total = tot[0].n;
   // entries_gone(部分索引)で数える。前は全記事を読んでいた
+  // 確認待ち(消えたかも)は、人が片づけるまで毎日、題名・URL・IDつきで知らせる(最初の通知を見のがしても気づけるように)
+  const { results: pendList } = await env.DB.prepare(
+    "SELECT entry_id, blog, title, published FROM entries WHERE gone_since IS NOT NULL ORDER BY gone_since, entry_id LIMIT 21"
+  ).all();
   const { results: pend } = await env.DB.prepare("SELECT count(*) AS n FROM entries WHERE gone_since IS NOT NULL").all();
   const m = Object.fromEntries(prev.map((r) => [r.k, r.v]));
   const at = now();
@@ -1260,7 +1264,13 @@ async function dailyReport(env) {
         url: SITE + "/",
         description: (head + (lines.length ? "\n\n" + lines.join("\n") : "")).slice(0, 4000),
         color: 0x2d8c3c,
-      }],
+      }, ...(pendList.length ? [{
+        title: `確認待ちの記事（${pend[0].n}件・消していません）`,
+        description: (idLines(pendList.slice(0, 20)) + (pend[0].n > 20 ? `\nほか${pend[0].n - 20}件` : "") +
+          "\n\nリンクが見えるなら誤検知で、次の巡回で印が外れます。本当に消えていたら、Crawl の手動実行の delete_ids に ID" +
+          "(カンマ区切り)を入れてください。").slice(0, 4000),
+        color: 0xe8a33d,
+      }] : [])],
     }),
   });
   if (!res.ok) throw new Error(`Discord ${res.status}`);
