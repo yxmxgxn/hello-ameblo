@@ -263,10 +263,19 @@ mark { background: var(--mark); color: var(--mark-ink); padding: 0 1px; border-r
 .snip .ell { color: var(--muted); }
 .locked { font-size: .82rem; color: var(--muted); }
 .status .ghost.inline { margin-left: 8px; padding: 2px 10px; }
-.ask { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); padding: 16px 18px; max-width: min(90vw, 360px); }
-.ask::backdrop { background: rgba(0, 0, 0, .4); }
-.ask p { margin: 0 0 12px; }
-.ask-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 名前を押したときの小さなメニュー(暫定) */
+.nmenu {
+  position: absolute; z-index: 10; left: 16px; right: 16px; max-width: 320px; margin-top: 4px;
+  display: flex; flex-direction: column; padding: 4px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .12);
+}
+.nmenu button, .nmenu a {
+  display: block; padding: 8px 10px; border-radius: 6px; text-align: left;
+  background: transparent; color: var(--text); font-weight: 400; font-size: .88rem; text-decoration: none;
+}
+.nmenu button:hover, .nmenu a:hover, .nmenu button:focus-visible, .nmenu a:focus-visible { background: var(--cell0); }
+.nmenu a { color: var(--accent); }
 
 /* ---------- 8. フッター ---------- */
 .site-foot { padding-top: 16px; padding-bottom: 40px; font-size: .78rem; color: var(--muted); border-top: 1px solid var(--line); margin-top: 24px; }
