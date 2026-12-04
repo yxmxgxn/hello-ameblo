@@ -187,8 +187,8 @@ async function handleSearch(url, env) {
   // 期間: "2016" / "2016-03" / "2016-03-05"。published の前方一致(〜 d+"~" 未満)で引く
   const dRaw = url.searchParams.get("d") || "";
   const d = /^\d{4}(-\d{2}(-\d{2})?)?$/.test(dRaw) ? dRaw : "";
-  // いつから・いつまで: "2016" / "2016-03"。from はその年(月)の初めから、to はその年(月)の終わりまで。d があれば d を使う
-  const ymOk = (v) => (/^\d{4}(-\d{2})?$/.test(v) ? v : "");
+  // いつから・いつまで: "2016" / "2016-03" / "2016-03-05"。from はその年(月)の初めから、to はその年(月)の終わりまで。d があれば d を使う
+  const ymOk = (v) => (/^\d{4}(-\d{2}(-\d{2})?)?$/.test(v) ? v : "");   // 年・年月・年月日(インスタ・TikTok と同じ)
   const lo = d || ymOk(url.searchParams.get("from") || "");
   const hi = d ? d + "~" : (ymOk(url.searchParams.get("to") || "") ? url.searchParams.get("to") + "~" : "");
   const period = (w, bd) => {
