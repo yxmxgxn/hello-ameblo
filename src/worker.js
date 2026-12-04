@@ -29,7 +29,7 @@
  * それ以外は静的アセット(public/)へ。
  */
 
-const MAX_MEMBERS = 200;    // 1回に絞れるメンバーの数(m=)。超えたら 400 { error: "toomany", max }(インスタ・TikTok の a= も同じ)
+const MAX_MEMBERS = 50;     // 1回に絞れるメンバーの数(m=)。超えたら 400 { error: "toomany", max }(インスタ・TikTok の a= も同じ)
 const MAX_Q = 100;          // クエリ長の上限
 const MAX_TERMS = 5;        // 空白区切りの語数上限
 const PAGE = 30;            // 1回に返す件数
