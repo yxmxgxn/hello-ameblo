@@ -150,7 +150,7 @@
       r.date.slice(0, 10) === today ? el("span", { class: "new" }, "NEW") : null,
       el("time", {}, r.date),
       r.member && memberOf(r.member_no)
-        ? el("button", { type: "button", class: "who link", onclick: () => askMember(r.member_no) }, r.member)
+        ? el("button", { type: "button", class: "who link", "aria-haspopup": "menu", onclick: (e) => { e.stopPropagation(); nameMenu(e.currentTarget, r); } }, r.member)
         : el("span", { class: "who" }, r.member || tidy(r.blog_title)),
       // ブログのトップと、その人のテーマ(グループブログの中の個人ページ)へ飛べるようにする
       r.blog_title !== r.member
@@ -562,27 +562,32 @@
     queueSearch();
   }
 
-  // 結果の名前を押すと、小さなポップアップで「○○ のブログだけ見る」を出す。押すとその人だけの検索になる
-  function askMember(no) {
-    const m = memberOf(no);
-    if (!m) return;
-    const dlg = el("dialog", { class: "ask" },
-      el("p", {}, el("strong", {}, m.name)),
-      el("div", { class: "ask-btns" },
-        el("button", { type: "button", class: "go", onclick: () => {
-          dlg.close();
-          picked.clear(); picked.add(no); blogPick = "";
-          drawChips();
-          drawPanel();
-          search(true, false);
-          window.scrollTo({ top: 0 });
-        } }, `${m.name} のブログだけ見る`),
-        el("button", { type: "button", class: "ghost", onclick: () => dlg.close() }, "閉じる")));
-    dlg.addEventListener("close", () => dlg.remove());
-    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });   // 外側を押しても閉じる
-    document.body.append(dlg);
-    dlg.showModal();
+  // 結果の名前を押すと、名前の下に小さなメニューを縦に出す(インスタ検索・TikTok検索と同じ)。
+  // 「この人のブログだけ見る」(サイトの中で絞り込む)か「アメブロで開く ↗」を選ぶ。外を押すか Esc で閉じる
+  let menu = null;
+  const closeMenu = () => { if (menu) { menu.remove(); menu = null; } };
+  function nameMenu(btn, r) {
+    const m = memberOf(r.member_no);
+    const row = btn.closest(".meta") || btn;   // メニューは、名前の行の下に出す
+    const same = menu && menu.dataset.for === String(r.member_no) && menu.previousSibling === row;
+    closeMenu();
+    if (same || !m) return;   // もう一度押したら閉じるだけ
+    const only1 = el("button", { type: "button", role: "menuitem", onclick: () => {
+      closeMenu();
+      picked.clear(); picked.add(r.member_no); blogPick = "";
+      drawChips();
+      drawPanel();
+      search(true, false);
+      window.scrollTo({ top: 0 });
+    } }, `${m.name} のブログだけ見る`);
+    const open = el("a", { role: "menuitem", href: r.theme_url || r.blog_url, target: "_blank", rel: "noopener noreferrer", onclick: closeMenu },
+      "アメブロで開く ↗");
+    menu = el("div", { class: "nmenu", role: "menu", "data-for": String(r.member_no) }, only1, open);
+    row.insertAdjacentElement("afterend", menu);
+    only1.focus();
   }
+  document.addEventListener("click", (e) => { if (menu && !menu.contains(e.target)) closeMenu(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 
   function toggleMember(no) {
     if (!picked.size) blogPick = "";   // ブログだけの指定からメンバー指定に切り替える
