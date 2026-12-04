@@ -316,7 +316,7 @@ async function handleSearch(url, env) {
       const merged = sets.flatMap((s) => s.results)
         .sort((a, b) => (asc ? 1 : -1) * (k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0))
         .slice(0, PAGE + 1);
-      return respondPage(merged, null, asc);
+      return respondPage(env, merged, null, asc);
     }
     narrow();
     period(where, binds);
@@ -339,11 +339,30 @@ async function handleSearch(url, env) {
     return json({ error: "query", message: String(e && e.message || e), results: [], next: null }, 500);
   }
 
-  return respondPage(results, exact ? null : built, asc);
+  return respondPage(env, results, exact ? null : built, asc);
+}
+
+// 記事のテーマ(アメブロ上の分類)を出してよい記事かを、返す関数を作る。
+// 持ち主を訂正した記事(fixes.tsv)は、持ち主と、テーマ・ブログの持ち主が食い違う。そのとき、別の人のテーマへのリンクが
+// 並ばないように、テーマは出さない。出すのは、その記事のブログかテーマが、持ち主のものとして登録されている(targets)ときだけ
+const DEFAULT_THEME = "ブログ";
+async function themeFilter(env, rows) {
+  const blogs = [...new Set(rows.map((r) => r.blog))];
+  const ok = new Set();
+  if (blogs.length) {
+    // D1 は1つのクエリに束縛できる値が100個までなので、ブログの一覧は JSON 1つにして渡す(json_each で開く)
+    const { results } = await env.DB.prepare(
+      "SELECT blog, theme_id, member_no FROM targets WHERE blog IN (SELECT value FROM json_each(?))"
+    ).bind(JSON.stringify(blogs)).all();
+    for (const t of results) ok.add(`${t.blog}\t${t.theme_id || ""}\t${t.member_no}`);
+  }
+  // アメブロの初期のテーマ「ブログ」は、ほとんどの記事が入っていて分類にならないので、出さない
+  return (r) => r.theme_name !== DEFAULT_THEME && r.member_no != null &&
+    (ok.has(`${r.blog}\t\t${r.member_no}`) || ok.has(`${r.blog}\t${r.theme_id || ""}\t${r.member_no}`));
 }
 
 // 結果の行から、画面に返す JSON を作る(語あり・語なし・複数人の混ぜ合わせで共通)。results は PAGE+1 件まで
-function respondPage(results, built, asc) {
+async function respondPage(env, results, built, asc) {
   const more = results.length > PAGE;
   const page = results.slice(0, PAGE);
   // 続きの位置は並べ替える前に決める(語ありは記事ID順に読んでいるので、その最後の記事ID)
@@ -354,6 +373,7 @@ function respondPage(results, built, asc) {
     const k = (r) => `${r.published || ""}~${String(r.entry_id).padStart(20, "0")}`;
     page.sort((a, b) => (asc ? 1 : -1) * (k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0));
   }
+  const showTheme = await themeFilter(env, page);
   const rows = page.map((r) => ({
     id: String(r.entry_id),
     url: entryUrl(r.blog, r.entry_id),
@@ -363,8 +383,8 @@ function respondPage(results, built, asc) {
     member: r.member || null,
     blog: r.blog,
     blog_title: shortTitle(r.blog_title) || r.blog,
-    theme: r.theme_name || null,
-    theme_url: r.theme_id ? `https://ameblo.jp/${r.blog}/theme-${r.theme_id}.html` : null,
+    theme: showTheme(r) ? r.theme_name || null : null,
+    theme_url: showTheme(r) && r.theme_id ? `https://ameblo.jp/${r.blog}/theme-${r.theme_id}.html` : null,
     blog_url: `https://ameblo.jp/${r.blog}/`,
     restricted: !!r.restricted,
     snippets: snippets(r.body || "", built ? built.terms : []),
@@ -497,6 +517,7 @@ async function handleDay(url, env) {
     "LEFT JOIN members mb ON mb.member_no = e.member_no LEFT JOIN blogs b ON b.blog = e.blog " +
     "WHERE e.published >= ? AND e.published < ? ORDER BY e.published DESC LIMIT ?"
   ).bind(d, d + "~", DAY_MAX + 1).all();
+  const showTheme = await themeFilter(env, results.slice(0, DAY_MAX));
   const rows = results.slice(0, DAY_MAX).map((r) => ({
     id: String(r.entry_id),
     url: entryUrl(r.blog, r.entry_id),
@@ -507,8 +528,8 @@ async function handleDay(url, env) {
     blog: r.blog,
     blog_title: shortTitle(r.blog_title) || r.blog,
     blog_url: `https://ameblo.jp/${r.blog}/`,
-    theme: r.theme_name || null,
-    theme_url: r.theme_id ? `https://ameblo.jp/${r.blog}/theme-${r.theme_id}.html` : null,
+    theme: showTheme(r) ? r.theme_name || null : null,
+    theme_url: showTheme(r) && r.theme_id ? `https://ameblo.jp/${r.blog}/theme-${r.theme_id}.html` : null,
   }));
   // 今日(日本時間)の分は新着が増えるので短く、過ぎた日は長くキャッシュする
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
