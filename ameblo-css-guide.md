@@ -3,6 +3,14 @@
 対象: `public/style.css`(ameblo 381行)。insta は452行、tiktok は381行でほぼ同形。
 3サイトは「寸法・部品の形は ameblo に揃え、色とフォントだけ違う」方針で作られている。統合するなら **共通CSS 1本 + サイト別テーマ(変数だけ)** に分けるのが素直。
 
+## 0. 現状要らないものの整理(実施済み・style.css)
+HTML・JS・Worker の出力と突き合わせて未使用のクラスを調べた結果、実際に使われていないのは次の2つだけ(`.l1〜.l4` は JS が `l${level}` で付けるので使用中)。
+- 削除: `.hint`(どこからも使われていない)
+- 削除: `.tag.part`(グループ選択UIをやめた名残)
+- 整理: `.sec-h h3 { margin:0 !important }` を、`.panel-sec h3` の直後に置く通常の指定に(`!important` 廃止)
+- 整理: 「about / tech ページ」と「about ページ」に分かれていたコメントを1つに統合
+381行 → 377行。見た目は変わらない。insta/tiktok の style.css にも同じ名残があるか(`.hint` など)は未確認。
+
 ## 1. サイトごとに違うもの(テーマ層に切り出す候補)
 | 変数/項目 | ameblo | insta | tiktok |
 |---|---|---|---|
@@ -38,7 +46,7 @@
 1. `base.css`: reset・`body`・`.site-*`・ボタン/入力・`.search .opts .panel .chip .tag .cal .years .days .results .meta .snip .more .doc .td .links`(=上表の共通)。値は全部変数経由。
 2. `theme-<site>.css`(または `[data-src]` セレクタ): 上の4変数 + 必要なら `--cell*`。
 3. ameblo 固有を別ファイルへ: `.meta button.who/.ask`(名前ダイアログ)、`.bsel/.bline/.bclear`(ブログ絞り)。
-4. 重複の削除候補: `.sec-h h3 {margin:0 !important}` の `!important`、`.panel-sec h3` が `.sec-h h3` と二重、`main.doc` の「about/tech ページ」と「about ページ」の2ブロック(1つに統合可)、`.status .ghost.inline` などの1行ルール。
+4. 重複の削除候補: `main.doc` が2ブロックに分かれている(中身の統合は未実施)、`.status .ghost.inline` などの1行ルール。
 5. ハードコード色の変数化: `.g-note { color:#b3261e }`(エラー赤)を `--danger` に。
 6. メディアクエリは 420 / 480 / 560 / 720px が混在 → 480(スマホ)と 720(タブレット境)の2つに整理できそう。
 7. タイムライン用の新規部品(ソース表示バッジ `.src`、混在カード)は `base.css` に追加し、`--accent` ではなくソース色変数で塗る。
