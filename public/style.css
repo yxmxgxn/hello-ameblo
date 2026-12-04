@@ -1,34 +1,42 @@
 @charset "UTF-8";
+/* ハロプロ検索(アメブロ・インスタ・TikTok)の style.css は、同じ並び・同じ書き方にそろえてある。
+   サイトごとに違うのは、1 の配色・フォントと、5・6・7 の「サイト固有の書き方」、12 のサイト固有の部品だけ。
+   1 配色 / 2 基本 / 3 フォーム部品 / 4 検索欄 / 5 メンバー選択 / 6 カレンダー / 7 一覧
+   8 フッター / 9 説明ページ / 10 日付で見る(/day) / 11 削除依頼フォーム / 12 サイト固有
+   色は --accent と --beige(カレンダーの淡い側)で決める。--accent を変えれば全体が変わる */
+
+/* ---------- 1. 配色・フォント(サイトごとに違うのは、--font・--accent・--beige) ---------- */
 :root {
   /* 端末がダークモードでも常に明るい配色で出す(ブラウザの自動ダーク化も止める) */
   color-scheme: only light;
-  --bg: #fafaf8;
+  --font: "Hiragino Sans", Meiryo, "Yu Gothic Medium", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --accent: #2d8c3c;   /* アメブロの緑(ameblo の CSS の --ameba-green) */
+  --beige: #c6e5c9;   /* カレンダーの淡い側 */
+  --accent-ink: #ffffff;   /* --accent の上の文字 */
+  --bg: #ffffff;
   --surface: #ffffff;
   --text: #1f1f1f;
   --muted: #6b6b6b;
-  --line: #e4e2dd;
-  --accent: #2d8c3c;        /* アメブロの緑(ameblo の CSS の --ameba-green) */
-  --accent-ink: #ffffff;
+  --line: #e3e3e3;
   --mark: #fff0a8;
   --mark-ink: #1f1f1f;
   --cell0: #f0f0ec;
-  --cell1: #c6e5c9;   /* アメブロの --primary-green-10〜 */
-  --cell2: #7bc583;
-  --cell3: #41ad4f;
-  --cell4: #2d8c3c;
+  --cell1: color-mix(in srgb, var(--accent) 22%, var(--surface));   /* 選んだ人の札・淡い面 */
 }
 
+/* ---------- 2. 基本 ---------- */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }   /* 一覧の長さでスクロールバーが出入りしても、横にずれないように */
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  /* Webフォントは読み込まない。アメブロ公式サイトと同じ並び(端末の標準のフォントで出す) */
-  font-family: "Hiragino Sans", Meiryo, "Yu Gothic Medium", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font);   /* Webフォントは読み込まない(端末の標準のフォントで出す) */
   line-height: 1.7;
 }
 main, .site-head, .site-foot { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+main.wide, .site-head.wide, .site-foot.wide { max-width: 1040px; }   /* /day だけ広い */
+[hidden] { display: none !important; }   /* display:flex などが hidden 属性に勝たないように。部品ごとには書かない */
 
 .site-head { padding-top: 28px; padding-bottom: 8px; }
 .site-head h1 { margin: 0; font-size: 1.5rem; letter-spacing: .02em; }
@@ -37,6 +45,37 @@ main, .site-head, .site-foot { max-width: 760px; margin: 0 auto; padding: 0 16px
 .lead.sec { font-size: .85rem; margin-top: 6px; }
 .lead a { color: inherit; }
 
+/* ---------- 3. フォーム部品 ---------- */
+input, select, textarea, button { font: inherit; color: var(--text); }
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 18px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+select {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 8px;
+  max-width: 60vw;
+}
+.q-row input:focus, select:focus, .td input:focus, .td textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ghost {
+  padding: 6px 10px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  font-weight: 400;
+  font-size: .82rem;
+  white-space: nowrap;
+}
+.ghost:hover { color: var(--accent); border-color: var(--accent); }
+
+/* ---------- 4. 検索欄 ---------- */
 .search {
   margin: 16px 0 8px;
   padding: 16px;
@@ -48,40 +87,17 @@ main, .site-head, .site-foot { max-width: 760px; margin: 0 auto; padding: 0 16px
 .q-row input {
   flex: 1;
   min-width: 0;
-  font: inherit;
   font-size: 1.05rem;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--bg);
-  color: var(--text);
 }
-.q-row input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
-button {
-  font: inherit;
-  cursor: pointer;
-  border: 0;
-  border-radius: 8px;
-  padding: 10px 18px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
-}
-.opts { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; font-size: .9rem; color: var(--muted); }
+/* 検索欄の下の行(メンバー選択・チェック・並び・期間) */
+.opts { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; align-items: center; font-size: .9rem; color: var(--muted); }
 .opts label { display: flex; align-items: center; gap: 6px; }
-select {
-  font: inherit;
-  color: var(--text);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 5px 8px;
-  max-width: 60vw;
-}
 .opts .chk { gap: 4px; }
-.opts .chk input { accent-color: var(--accent); width: 16px; height: 16px; }
-
-/* ---- メンバー選択 ---- */
+.chk input { accent-color: var(--accent); width: 16px; height: 16px; }
 .pick-open {
   padding: 5px 12px;
   background: var(--bg);
@@ -91,9 +107,21 @@ select {
   font-size: .9rem;
 }
 .pick-open[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+/* 期間(年・月)。選ぶ前後で幅が変わって画面が動かないよう、いちばん長い選択肢の幅に固定しておく */
+.dfield { display: flex; align-items: center; gap: 6px; }
+.dsel { display: inline-flex; gap: 2px; }
+.dsel .y { width: 5.7em; }
+.dsel .m { width: 4.3em; }
+.dsel select:disabled { opacity: .5; }
+.dsel select { max-width: none; padding: 5px 4px; }
+/* メンバー選択のパネル(開閉は hidden 属性) */
+.panel { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
 
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.chips[hidden] { display: none; }
+/* ---------- 5. メンバー選択(アメブロ: 選んだ人の札 + グループ・メンバーの一覧 + ブログ) ---------- */
+.gsearch { margin: 8px 0 0; font-size: .85rem; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gsearch .ghost { padding: 3px 10px; }
+.g-note { color: #b3261e; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }   /* 選んだ人の札 */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -116,47 +144,19 @@ select {
   line-height: 1;
 }
 .chip button:hover { background: var(--accent); color: var(--accent-ink); }
-
-.panel {
-  margin-top: 12px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg);
-}
-.panel[hidden] { display: none; }
 .panel-h { display: flex; gap: 8px; align-items: center; }
 .panel-h input {
   flex: 1;
   min-width: 0;
-  font: inherit;
   font-size: .9rem;
   padding: 6px 10px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--surface);
-  color: var(--text);
 }
-.ghost {
-  padding: 6px 10px;
-  background: transparent;
-  color: var(--muted);
-  border: 1px solid var(--line);
-  font-weight: 400;
-  font-size: .82rem;
-  white-space: nowrap;
-}
-.ghost:hover { color: var(--accent); border-color: var(--accent); }
-
-.gsearch { margin: 8px 0 0; font-size: .85rem; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.gsearch .ghost { padding: 3px 10px; }
-.g-note { color: #b3261e; }
-
 .panel-sec { margin-top: 12px; }
-.sec-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-/* 次の結果が届くまで前の結果を薄く残す(一覧を空にすると画面が詰まってピクッと動くため) */
-.results.loading { opacity: .45; transition: opacity .15s; }
 .panel-sec h3 { margin: 0 0 6px; font-size: .82rem; color: var(--muted); font-weight: 400; }
+.sec-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .sec-h h3 { margin: 0; }
 .cnt { font-variant-numeric: tabular-nums; }
 .taglist { display: flex; flex-wrap: wrap; gap: 6px; max-height: 40vh; overflow-y: auto; }
@@ -173,8 +173,19 @@ a.tag { color: inherit; text-decoration: none; display: inline-block; }
 .tag:hover { border-color: var(--accent); }
 .tag.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 .taglist .none { color: var(--muted); font-size: .85rem; }
+/* ブログで絞る */
+.bsel { max-width: 100%; }
+.bline { display: flex; align-items: center; gap: 6px; }
+.bline .bsel { flex: 0 1 auto; min-width: 0; }
+.bclear { margin-left: auto; background: transparent; color: var(--accent); border: 1px solid var(--line); padding: 4px 10px; line-height: 1.2; }
+.bsel.on { border-color: var(--accent); color: var(--accent); }
+@media (max-width: 560px) {
+  /* スマホでは名前の入力欄を1行使い、ボタンはその下に並べる */
+  .panel-h { flex-wrap: wrap; }
+  .panel-h input { flex: 1 1 100%; }
+}
 
-/* ---- 日付で見る ---- */
+/* ---------- 6. カレンダー(年×月の表と、月の日ごと。投稿のある月・日は4段階) ---------- */
 .cal {
   margin: 12px 0;
   padding: 14px 16px;
@@ -182,11 +193,11 @@ a.tag { color: inherit; text-decoration: none; display: inline-block; }
   border: 1px solid var(--line);
   border-radius: 12px;
 }
+/* 年が左・月が上の表 */
 .years { display: grid; grid-template-columns: 3.2em repeat(12, minmax(0, 1fr)); gap: 3px; font-size: .72rem; }
 .years .yl { color: var(--muted); align-self: center; font-variant-numeric: tabular-nums; }
 .years .mh { color: var(--muted); text-align: center; }
 .years button, .days button {
-  font: inherit;
   font-weight: 400;
   padding: 0;
   border-radius: 4px;
@@ -197,128 +208,93 @@ a.tag { color: inherit; text-decoration: none; display: inline-block; }
   font-variant-numeric: tabular-nums;
 }
 .years button:disabled, .days button:disabled { cursor: default; color: transparent; }
-.years button.l1, .days button.l1 { background: var(--cell1); }
-.years button.l2, .days button.l2 { background: var(--cell2); }
-.years button.l3, .days button.l3 { background: var(--cell3); color: var(--accent-ink); }
-.years button.l4, .days button.l4 { background: var(--cell4); color: var(--accent-ink); }
-.years button.on, .days button.on { border-color: var(--text); }
 .years button.cur { box-shadow: inset 0 -2px 0 var(--text); }   /* 下のカレンダーに出している月 */
-.years[hidden] { display: none; }
 .years[hidden] + .month { margin-top: 0; }
-
 .month { margin-top: 14px; }
 .month-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
 .month-nav .side { display: inline-flex; gap: 4px; }
 .month-nav strong { font-size: .95rem; }
-.month-nav button { background: transparent; color: var(--accent); padding: 4px 10px; border: 1px solid var(--line); }
+.month-nav button { background: transparent; color: var(--accent); padding: 4px 10px; border: 1px solid var(--line); font-weight: 400; }
 .month-nav button:disabled { opacity: .3; cursor: default; }
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; font-size: .8rem; }
 .days .wd { text-align: center; color: var(--muted); font-size: .72rem; }
-.days button { min-height: 30px; display: flex; align-items: center; justify-content: center; line-height: 1.2; white-space: nowrap; padding-left: 0; padding-right: 0; }
-.days button small { font-size: .68rem; opacity: .85; margin-left: 1px; }
-/* スマホの幅では、3桁の数がマスに収まるように「件」を省く */
-@media (max-width: 480px) { .days button small .u { display: none; } }
+/* 日付の横に件数(「日/件数件」) */
+.days button { min-height: 30px; display: flex; align-items: center; justify-content: center; line-height: 1.2; white-space: nowrap; }
 .days button:disabled { color: var(--muted); }
+.days button small { font-size: .68rem; opacity: .85; margin-left: 1px; }
+/* 件数の4段階: 少ないほど --beige、多いほど --accent。l1・l2 は黒字、l3・l4 は白字(--accent は、白字が読める濃さにする) */
+.years button.l1, .days button.l1 { background: var(--beige); }
+.years button.l2, .days button.l2 { background: color-mix(in srgb, var(--accent) 35%, var(--beige)); }
+.years button.l3, .days button.l3 { background: color-mix(in srgb, var(--accent) 75%, var(--beige)); color: var(--accent-ink); }
+.years button.l4, .days button.l4 { background: var(--accent); color: var(--accent-ink); }
+.years button.on, .days button.on { border-color: var(--text); }
+/* スマホの幅では、4桁の月の数・3桁の日の数がマスに収まるように詰める(日の「件」は省く) */
+@media (max-width: 480px) {
+  .years { grid-template-columns: 2.4em repeat(12, minmax(0, 1fr)); gap: 2px; font-size: .6rem; letter-spacing: -.03em; }
+  .days button small .u { display: none; }
+}
 
-/* いつから・いつまで(年と月のプルダウン) */
-.dfield { display: flex; align-items: center; gap: 6px; }
-.dfield[hidden] { display: none; }
-.dsel { display: inline-flex; gap: 2px; }
-.dsel select { max-width: none; padding: 5px 4px; }
-/* 選ぶ前後で幅が変わって画面が動かないよう、いちばん長い選択肢の幅に固定しておく */
-.dsel .y { width: 5.7em; }
-.dsel .m { width: 4.3em; }
-.dsel select:disabled { opacity: .5; }
-
-.status { min-height: 1.7em; margin: 12px 2px; font-size: .9rem; color: var(--muted); }
-
-.results { list-style: none; margin: 0; padding: 0; }
-/* 読み込み中の空の一覧。高さが無いと下のボタンが上がってきてページが揺れる */
-.results:empty { min-height: 70vh; }
-.results li {
+/* ---------- 7. 一覧(トップの .list・/day の .results。どちらも同じカード) ---------- */
+.list, .results { list-style: none; margin: 0; padding: 0; }
+.list li, .results li {
+  position: relative;
   padding: 14px 16px;
   margin-bottom: 10px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 10px;
 }
+.results:empty { min-height: 70vh; }   /* 読み込み中の空の一覧。高さが無いと下の部分が上がってきてページが揺れる */
+.results.loading { opacity: .45; transition: opacity .15s; }   /* 次の結果が届くまで前の結果を薄く残す(一覧を空にすると画面が詰まってピクッと動くため) */
+mark { background: var(--mark); color: var(--mark-ink); padding: 0 1px; border-radius: 2px; }
+.status { min-height: 1.7em; margin: 12px 2px; font-size: .9rem; color: var(--muted); }
+.more { display: block; margin: 8px auto 24px; background: transparent; color: var(--accent); border: 1px solid var(--accent); }
 .results h2 { margin: 0; font-size: 1.02rem; line-height: 1.5; }
 .results h2 a { color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
 .results h2 a:hover { text-decoration: underline; }
 .meta { margin: 2px 0 6px; font-size: .8rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0 10px; }
+.meta time { font-variant-numeric: tabular-nums; }
 .meta .who { color: var(--text); font-weight: 600; }
-.meta button.who { font: inherit; font-weight: 600; padding: 0; background: none; border: 0; border-bottom: 1px dotted var(--muted); border-radius: 0; cursor: pointer; }
+.meta button.who { padding: 0; background: none; border: 0; border-bottom: 1px dotted var(--muted); border-radius: 0; }   /* 名前を押すと、その人だけに絞る */
+.meta .new { color: var(--accent); font-weight: 700; }   /* 色付きの面に白抜きだと文字が上に寄って他の項目と揃わないので、文字の色だけにする */
+.meta a { color: var(--muted); text-decoration: none; border-bottom: 1px dotted var(--muted); }
+.meta a:hover { color: var(--accent); border-color: var(--accent); }
+.snip { margin: 4px 0 0; font-size: .92rem; overflow-wrap: anywhere; }
+.snip .ell { color: var(--muted); }
+.locked { font-size: .82rem; color: var(--muted); }
+.status .ghost.inline { margin-left: 8px; padding: 2px 10px; }
 .ask { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); padding: 16px 18px; max-width: min(90vw, 360px); }
 .ask::backdrop { background: rgba(0, 0, 0, .4); }
 .ask p { margin: 0 0 12px; }
 .ask-btns { display: flex; flex-wrap: wrap; gap: 8px; }
-.meta .new {
-  color: var(--accent);   /* 緑の長方形に白抜きだと文字が上に寄って他の項目と揃わないので、緑の文字だけにする */
-  font-weight: 700;
-}
-.meta a { color: var(--muted); text-decoration: none; border-bottom: 1px dotted var(--muted); }
-.meta a:hover { color: var(--accent); border-color: var(--accent); }
-.snip { margin: 4px 0 0; font-size: .92rem; overflow-wrap: anywhere; }
-.snip mark { background: var(--mark); color: var(--mark-ink); padding: 0 1px; border-radius: 2px; }
-.snip .ell { color: var(--muted); }
-.locked { font-size: .82rem; color: var(--muted); }
 
-.more { display: block; margin: 8px auto 24px; background: transparent; color: var(--accent); border: 1px solid var(--accent); }
-.more[hidden] { display: none; }   /* 上の display: block が hidden 属性に勝ってしまうため */
+/* ---------- 8. フッター ---------- */
+.site-foot { padding-top: 16px; padding-bottom: 40px; font-size: .78rem; color: var(--muted); border-top: 1px solid var(--line); margin-top: 24px; }
+.site-foot p { margin: 4px 0; }
+.site-foot a { color: inherit; }
+/* 「このサイトを紹介する」 */
+.site-foot .share { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0; }
+.site-foot .share .ghost { padding: 3px 10px; font-size: .78rem; }
 
-
-/* ---- about / tech / links / changes ページ ---- */
-main.doc pre {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 12px 14px;
-  overflow-x: auto;
-  font-size: .8rem;
-  line-height: 1.7;
-  margin: 12px 0;
-}
-main.doc code {
-  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
-  font-size: .92em;
-}
-main.doc :not(pre) > code { background: var(--cell0); padding: 1px 4px; border-radius: 4px; }
-main.doc table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: .88rem; }
-main.doc th, main.doc td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
-main.doc th { background: var(--cell0); font-weight: 600; }
-main.doc ol { margin: 8px 0; padding-left: 24px; }
+/* ---------- 9. 説明ページ(/about・/tech・/links など) ---------- */
 main.doc { line-height: 1.8; }
 .doc-lead { font-size: 1.05rem; margin: 0 0 28px; color: var(--text); }
 main.doc h2 { margin-top: 32px; margin-bottom: 12px; font-size: 1.3rem; border-bottom: 2px solid var(--line); padding-bottom: 6px; }
 main.doc h3 { margin-top: 20px; margin-bottom: 8px; font-size: 1.1rem; }
 main.doc h3 + p { margin-top: 0; }
 main.doc p { margin: 8px 0; }
-main.doc ul { margin: 8px 0; padding-left: 24px; }
+main.doc ul, main.doc ol { margin: 8px 0; padding-left: 24px; }
 main.doc li { margin: 6px 0; }
-.note { font-size: .92rem; color: var(--muted); margin-top: 12px; }
 main.doc a { color: inherit; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
 main.doc a:hover { color: var(--accent); text-decoration-color: var(--accent); }
 main.doc strong { color: var(--accent); font-weight: 600; }
-main.doc em { font-style: italic; }
+main.doc code { font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace; font-size: .9em; background: var(--cell0); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.note { font-size: .92rem; color: var(--muted); margin-top: 12px; }
 
-.site-foot { padding-top: 16px; padding-bottom: 40px; font-size: .78rem; color: var(--muted); border-top: 1px solid var(--line); margin-top: 24px; }
-.site-foot p { margin: 4px 0; }
-
-@media (max-width: 420px) {
-  .years { font-size: .62rem; gap: 2px; grid-template-columns: 2.6em repeat(12, minmax(0, 1fr)); }
-}
-
-@media (max-width: 560px) {
-  /* スマホでは名前の入力欄を1行使い、ボタンはその下に並べる */
-  .panel-h { flex-wrap: wrap; }
-  .panel-h input { flex: 1 1 100%; }
-}
-
-/* ---------- 日付で見る(/day) ---------- */
-main.wide, .site-head.wide, .site-foot.wide { max-width: 1040px; }
+/* ---------- 10. 日付で見る(/day) ---------- */
 .daybar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 4px; }
 .daybar input[type="date"] {
-  font: inherit; font-size: 1rem; padding: 6px 10px;
+  font-size: 1rem; padding: 6px 10px;
   border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text);
 }
 .daybar button:disabled { opacity: .35; cursor: default; }
@@ -327,12 +303,11 @@ main.wide, .site-head.wide, .site-foot.wide { max-width: 1040px; }
 .gitem {
   display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;
   padding: 7px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text);
-  font: inherit; font-size: .9rem; text-align: left; cursor: pointer;
+  font-weight: 400; font-size: .9rem; text-align: left;
 }
 .gitem:hover { background: var(--cell0); }
 .gitem.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.gitem .n { font-size: .78rem; opacity: .7; font-variant-numeric: tabular-nums; }
-.results li .meta time { font-variant-numeric: tabular-nums; }
+.gitem .n { font-size: .78rem; opacity: .7; font-weight: 400; font-variant-numeric: tabular-nums; }
 /* 狭い画面ではグループを上に横並びにして、横にスクロールさせる */
 @media (max-width: 720px) {
   .daygrid { grid-template-columns: 1fr; gap: 0; }
@@ -344,33 +319,19 @@ main.wide, .site-head.wide, .site-foot.wide { max-width: 1040px; }
   .gitem.on { border-color: var(--accent); }
 }
 
-/* ---------- 削除・公開停止の依頼フォーム(about) ---------- */
+/* ---------- 11. 削除・公開停止の依頼フォーム(/about) ---------- */
 .td { display: grid; gap: 10px; margin: 12px 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .td label { display: grid; gap: 4px; font-size: .88rem; color: var(--muted); }
 .td input, .td textarea {
-  font: inherit; font-size: 1rem; color: var(--text); padding: 8px 10px;
+  font-size: 1rem; padding: 8px 10px;
   border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
 }
-.td input:focus, .td textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .td button { justify-self: start; }
 .td button:disabled { opacity: .5; }
 .td .note { margin: 0; }
-.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }   /* ボット対策の見えない欄 */
 
-.status .ghost.inline { margin-left: 8px; padding: 2px 10px; }
-
-.bsel { max-width: 100%; }
-.panel-sec[hidden] { display: none; }
-.bline { display: flex; align-items: center; gap: 6px; }
-.bline .bsel { flex: 0 1 auto; min-width: 0; }
-.bclear { margin-left: auto; background: transparent; color: var(--accent); border: 1px solid var(--line); padding: 4px 10px; line-height: 1.2; }
-.bclear[hidden] { display: none; }
-.bsel.on { border-color: var(--accent); color: var(--accent); }
-
-/* フッターの「このサイトを紹介する」 */
-.site-foot .share { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0; }
-.site-foot .share .ghost { padding: 3px 10px; font-size: .78rem; }
-
+/* ---------- 12. サイト固有 ---------- */
 /* リンク集(/links) */
 .links { list-style: none; margin: 0 0 8px; padding: 0; }
 .links li { padding: 6px 0; border-bottom: 1px solid var(--line); }
