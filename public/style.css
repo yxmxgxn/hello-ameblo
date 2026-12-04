@@ -332,7 +332,8 @@ main.doc code { font-family: ui-monospace, SFMono-Regular, Consolas, "Courier Ne
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }   /* ボット対策の見えない欄 */
 
 /* ---------- 12. サイト固有 ---------- */
-/* リンク集(/links) */
-.links { list-style: none; margin: 0 0 8px; padding: 0; }
-.links li { padding: 6px 0; border-bottom: 1px solid var(--line); }
-.links .u { color: var(--muted); font-size: .78rem; word-break: break-all; }
+/* リンク集(/links): 名前のリンクと、その下に小さくブログの名前(インスタ検索と同じ2列) */
+main.doc ul.acc { list-style: none; padding-left: 0; columns: 2; column-gap: 20px; }
+main.doc ul.acc li { margin: 0; padding: 6px 0; break-inside: avoid; }   /* 余白は padding で(margin だと、列の先頭の高さがずれる) */
+.acc a { overflow-wrap: anywhere; }
+.acc .at { display: block; color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; line-height: 1.4; }
