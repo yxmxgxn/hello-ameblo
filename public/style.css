@@ -80,7 +80,6 @@ select {
 }
 .opts .chk { gap: 4px; }
 .opts .chk input { accent-color: var(--accent); width: 16px; height: 16px; }
-.hint { margin: 10px 0 0; font-size: .8rem; color: var(--muted); }
 
 /* ---- メンバー選択 ---- */
 .pick-open {
@@ -155,10 +154,10 @@ select {
 
 .panel-sec { margin-top: 12px; }
 .sec-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-.sec-h h3 { margin: 0 !important; }
 /* 次の結果が届くまで前の結果を薄く残す(一覧を空にすると画面が詰まってピクッと動くため) */
 .results.loading { opacity: .45; transition: opacity .15s; }
 .panel-sec h3 { margin: 0 0 6px; font-size: .82rem; color: var(--muted); font-weight: 400; }
+.sec-h h3 { margin: 0; }
 .cnt { font-variant-numeric: tabular-nums; }
 .taglist { display: flex; flex-wrap: wrap; gap: 6px; max-height: 40vh; overflow-y: auto; }
 .tag {
@@ -173,8 +172,6 @@ select {
 a.tag { color: inherit; text-decoration: none; display: inline-block; }
 .tag:hover { border-color: var(--accent); }
 .tag.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
-/* グループの一部だけが選ばれている状態 */
-.tag.part { border-color: var(--accent); color: var(--accent); }
 .taglist .none { color: var(--muted); font-size: .85rem; }
 
 /* ---- 日付で見る ---- */
@@ -270,7 +267,7 @@ a.tag { color: inherit; text-decoration: none; display: inline-block; }
 .more[hidden] { display: none; }   /* 上の display: block が hidden 属性に勝ってしまうため */
 
 
-/* ---- about / tech ページ ---- */
+/* ---- about / tech / links / changes ページ ---- */
 main.doc pre {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -290,7 +287,6 @@ main.doc table { border-collapse: collapse; width: 100%; margin: 12px 0; font-si
 main.doc th, main.doc td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
 main.doc th { background: var(--cell0); font-weight: 600; }
 main.doc ol { margin: 8px 0; padding-left: 24px; }
-/* ---- about ページ ---- */
 main.doc { line-height: 1.8; }
 .doc-lead { font-size: 1.05rem; margin: 0 0 28px; color: var(--text); }
 main.doc h2 { margin-top: 32px; margin-bottom: 12px; font-size: 1.3rem; border-bottom: 2px solid var(--line); padding-bottom: 6px; }
