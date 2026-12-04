@@ -205,7 +205,7 @@
 
     try {
       const d = await (await fetch("/api/search?" + params)).json();
-      const why = WHY[d.error];
+      const why = d.error === "toomany" ? `一度に選べるのは${d.max}人までです。人数を減らしてください` : WHY[d.error];
       if (why) {
         list.textContent = "";
         statusEl.textContent = why;

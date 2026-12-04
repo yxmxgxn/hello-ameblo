@@ -29,6 +29,7 @@
  * それ以外は静的アセット(public/)へ。
  */
 
+const MAX_MEMBERS = 100;    // 1回に絞れるメンバーの数(m=)。超えたら 400 { error: "toomany", max }(インスタ・TikTok の a= も同じ)
 const MAX_Q = 100;          // クエリ長の上限
 const MAX_TERMS = 5;        // 空白区切りの語数上限
 const PAGE = 30;            // 1回に返す件数
@@ -179,8 +180,9 @@ const entryUrl = (blog, id) => `https://ameblo.jp/${blog}/entry-${id}.html`;
 async function handleSearch(url, env) {
   const q = url.searchParams.get("q") || "";
   // m は "12" でも "12,34,56"(メンバーの複数選択)でもよい
-  const ms = (url.searchParams.get("m") || "").split(",")
-    .map((s) => parseInt(s, 10)).filter((n) => Number.isFinite(n)).slice(0, 300);
+  const ms = [...new Set((url.searchParams.get("m") || "").split(",")
+    .map((s) => parseInt(s, 10)).filter((n) => Number.isFinite(n)))];
+  if (ms.length > MAX_MEMBERS) return json({ error: "toomany", max: MAX_MEMBERS, results: [], next: null }, 400);   // 黙って切らずに、呼んだ側にエラーを返す
   const blog = (url.searchParams.get("b") || "").slice(0, 100);
   // 期間: "2016" / "2016-03" / "2016-03-05"。published の前方一致(〜 d+"~" 未満)で引く
   const dRaw = url.searchParams.get("d") || "";
@@ -226,7 +228,8 @@ async function handleSearch(url, env) {
   // 誰の記事か(メンバー・ブログ・現役)の絞り込み
   const narrow = () => {
     if (ms.length === 1) { where.push("e.member_no = ?"); binds.push(ms[0]); }
-    else if (ms.length) { where.push(`e.member_no IN (${ms.map(() => "?").join(",")})`); binds.push(...ms); }
+    // D1 は1つのクエリに束縛できる値が100個までなので、メンバーの一覧は JSON 1つにして渡す(json_each で開く)
+    else if (ms.length) { where.push("e.member_no IN (SELECT value FROM json_each(?))"); binds.push(JSON.stringify(ms)); }
     if (blog) { where.push("e.blog = ?"); binds.push(blog); }
     if (needMeta) where.push("mm.active = 1");
   };
@@ -517,8 +520,9 @@ async function handleDay(url, env) {
 async function handleCalendar(url, env) {
   // m は1人でも何人か(カンマ区切り)でもよい。誰も選んでいないときは数えない(全員分の集計は重い)
   const ms = [...new Set((url.searchParams.get("m") || "").split(",")
-    .map((x) => parseInt(x, 10)).filter((n) => Number.isFinite(n)))].slice(0, 300);
+    .map((x) => parseInt(x, 10)).filter((n) => Number.isFinite(n)))];
   if (!ms.length) return json({ months: [], days: [] });
+  if (ms.length > MAX_MEMBERS) return json({ error: "toomany", max: MAX_MEMBERS }, 400);
   const blog = ms.length === 1 ? (url.searchParams.get("b") || "").slice(0, 100) : "";
   const ymRaw = url.searchParams.get("ym") || "";
   const ym = /^\d{4}-\d{2}$/.test(ymRaw) ? ymRaw : "";
@@ -527,9 +531,11 @@ async function handleCalendar(url, env) {
   const q = (url.searchParams.get("q") || "").slice(0, 400);
   const b0 = q.trim() && [...q.trim()].length <= MAX_Q ? buildMatch(q) : null;
   const built = b0 && !b0.onlyNot ? b0 : null;   // 除く語だけなら語なしで数える
-  let where = (ms.length === 1 ? "member_no = ?" : `member_no IN (${ms.map(() => "?").join(",")})`) +
+  // D1 は1つのクエリに束縛できる値が100個までなので、メンバーの一覧は JSON 1つにして渡す(json_each で開く)
+  let where = (ms.length === 1 ? "member_no = ?" : "member_no IN (SELECT value FROM json_each(?))") +
     (blog ? " AND blog = ?" : "");
-  const binds = blog ? [...ms, blog] : [...ms];
+  const binds = [ms.length === 1 ? ms[0] : JSON.stringify(ms)];
+  if (blog) binds.push(blog);
   if (built) {
     where += " AND entry_id IN (SELECT rowid FROM entry_fts WHERE entry_fts MATCH ?)";
     binds.push(built.match);
