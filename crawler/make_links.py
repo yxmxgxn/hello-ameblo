@@ -7,7 +7,7 @@
   現役グループ(グループ順→加入順=スプシの番号順) → J.P ROOM → UP-FRONT CREATE → UP-FRONT PROMOTION → その他のOG(あいうえお順)
 名前を押すと、ブログ(グループのブログは、その人のテーマ)に移る。名前の下の小さい行は、ブログの名前。
 ブログの名前は link_titles.json(URL → 名前)から。入っていないものは、ブログから取って足す。
-(増減時は、hello-insta の crawler/fetch.py の GROUPS・OG_ORDER と、crawl.py の OG_GROUPS も合わせる)
+(OG の見出しと人の順番は、hello-insta の crawler/fetch.py の OG_ORDER と、crawl.py の OG_GROUPS を合わせる)
 """
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ import os
 import re
 import sys
 import unicodedata
+import urllib.request
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -29,12 +30,63 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LINKS_HTML = os.path.join(HERE, "..", "public", "links.html")
 TITLES_JSON = os.path.join(HERE, "link_titles.json")
 
-# 現役グループ(affiliation → 見出し。この順が並び順)。hello-insta の GROUPS と同じ
-GROUPS = {
-    "morningmusume": "モーニング娘。'26", "angerme": "アンジュルム", "juicejuice": "Juice=Juice",
-    "tsubakifactory": "つばきファクトリー", "beyooooonds": "BEYOOOOONDS", "ochanorma": "OCHA NORMA",
-    "rosychronicle": "ロージークロニクル",
-}
+# 現役グループ(affiliation → 見出し。この順が並び順)は、3サイト共通の「グループ用シート」(縦持ち: 番号・名前・かな・サービス・account)から読む。
+# このサイトでは、グループの見出しの順番だけを使う(公式アカウントなどは、アメブロにはない)
+GROUPS_CSV = (
+    "https://docs.google.com/spreadsheets/d/e/"
+    "2PACX-1vS7zVX-GcZhARaYFCFwkoKvtapNqcG3aZ8EwEE87VxPSpMGBRk-Wca3EVkcX9hEh4MX0CVY4G6m68SE/pub"
+    "?gid=1209843928&single=true&output=csv"
+)
+
+
+def load_groups(service: str = "ameblo", src: str | None = None):
+    """グループ用シートから (GROUPS, GROUP_OFFICIAL, EXTRA_ACCOUNTS) を作る。service はこのサイトのサービス名の列の値。
+    1つの対象は、番号が同じ行のまとまり。サービスが「グループ」の行があれば現役グループ、なければ、その他のアカウント。
+    サービスが「見出し」の行の account が、一覧の見出しの文字。"""
+    if src is None:
+        with urllib.request.urlopen(GROUPS_CSV, timeout=60) as res:
+            text = res.read().decode("utf-8")
+    else:
+        text = open(src, encoding="utf-8").read()
+    ents: dict[int, dict] = {}
+    for r in list(csv.reader(io.StringIO(text)))[1:]:
+        r = [c.strip() for c in r] + [""] * 5
+        no, name, _kana, svc, acc = r[:5]
+        if not no.isdigit() or not svc:
+            continue
+        e = ents.setdefault(int(no), {"name": name, "slug": "", "head": "", "acc": []})
+        if not e["name"] and name:
+            e["name"] = name
+        if svc == "グループ":
+            e["slug"] = acc
+        elif svc == "見出し":
+            e["head"] = acc
+        elif svc == service and acc:
+            e["acc"].append(acc.strip("/").lstrip("@"))
+    groups, official, extra = {}, {}, {}
+    for no in sorted(ents):
+        e = ents[no]
+        if not e["head"]:
+            raise SystemExit(f"グループ用シート: 番号 {no}({e['name']})に「見出し」の行がありません")
+        if e["slug"]:
+            groups[e["slug"]] = e["head"]
+            if e["acc"]:
+                official[e["slug"]] = e["acc"][0]
+        else:
+            for acc in e["acc"]:
+                extra[acc] = (e["name"], e["head"])
+    return groups, official, extra
+
+
+_groups_cache: dict[str, tuple] = {}
+
+
+def group_sheet(service: str = "ameblo"):
+    if service not in _groups_cache:
+        _groups_cache[service] = load_groups(service)
+    return _groups_cache[service]
+
+
 OG_SECTIONS = ["J.P ROOM", "UP-FRONT CREATE", "UP-FRONT PROMOTION", "その他のOG"]
 OG_NO = {"J.P ROOM": 101, "UP-FRONT CREATE": 102}   # crawl.OG_GROUPS のキー
 
@@ -75,6 +127,7 @@ def load_members(src: str) -> list[dict]:
 
 def sections(members: list[dict]) -> list[tuple[str, list[dict]]]:
     og_of = {re.sub(r"\s", "", n): sec for sec, no in OG_NO.items() for n in crawl.OG_GROUPS[no]}
+    GROUPS = group_sheet()[0]
     order = list(GROUPS)
     picked = []
     for m in members:
