@@ -1,0 +1,9 @@
+# 画像(OGP・アイコン)は、画像検索に載せない。画像そのものは読めるので、共有のプレビューには出る
+/ogp.png
+  X-Robots-Tag: noindex
+/apple-touch-icon.png
+  X-Robots-Tag: noindex
+/favicon*
+  X-Robots-Tag: noindex
+/icon-*
+  X-Robots-Tag: noindex
